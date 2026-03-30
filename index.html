@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>London Weekend · 3–4 April 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a1814; --ink-mid: #4a4640; --ink-light: #8a837a;
+    --paper: #faf8f4; --paper-warm: #f2ede4; --paper-card: #ffffff;
+    --gold: #b8975a; --gold-light: #e8d9b8; --gold-faint: #f7f1e6;
+    --fri: #3a6e8a; --fri-light: #e8f2f7;
+    --sat: #6b4fa0; --sat-light: #f0ebf8;
+    --teal: #2d7d6a; --teal-light: #e6f4f0;
+    --coral: #c05a38; --coral-light: #faeee8;
+    --border: rgba(0,0,0,0.08); --radius: 14px; --radius-sm: 8px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.6; }
+
+  /* HERO */
+  .hero { background: var(--ink); color: #fff; padding: 3rem 1.5rem 2.5rem; text-align: center; position: relative; overflow: hidden; }
+  .hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 0%, rgba(184,151,90,0.18) 0%, transparent 60%), radial-gradient(ellipse at 80% 100%, rgba(107,79,160,0.15) 0%, transparent 60%); }
+  .hero-label { font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.75rem; position: relative; }
+  .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 600; line-height: 1.1; color: #fff; position: relative; margin-bottom: 0.5rem; }
+  .hero-sub { font-size: 14px; color: rgba(255,255,255,0.55); font-weight: 300; position: relative; margin-top: 0.5rem; }
+  .hero-divider { width: 36px; height: 1px; background: var(--gold); margin: 1.25rem auto; position: relative; }
+  .hero-meta { display: flex; justify-content: center; gap: 1.5rem; position: relative; }
+  .hero-meta-item { text-align: center; }
+  .hero-meta-item .val { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: #fff; display: block; }
+  .hero-meta-item .lbl { font-size: 11px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* AIRBNB STRIP */
+  .airbnb-strip { background: var(--paper-warm); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; display: flex; align-items: center; gap: 10px; }
+  .airbnb-icon { width: 36px; height: 36px; background: var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--gold); font-size: 16px; }
+  .airbnb-strip .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-light); }
+  .airbnb-strip .addr { font-size: 14px; font-weight: 500; }
+  .airbnb-strip a { color: var(--ink); text-decoration: none; }
+
+  /* LAYOUT */
+  .content { max-width: 680px; margin: 0 auto; padding: 0 0 3rem; }
+
+  /* MAP BLOCK */
+  .map-block { padding: 1.25rem 1.5rem 0; }
+  .map-label { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 8px; }
+  .map-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .map-container { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); height: 320px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .map-container > div { height: 100%; width: 100%; }
+
+  /* Leaflet popup */
+  .leaflet-popup-content-wrapper { border-radius: 10px !important; box-shadow: 0 4px 20px rgba(0,0,0,0.15) !important; font-family: 'DM Sans', sans-serif !important; padding: 0 !important; }
+  .leaflet-popup-content { margin: 0 !important; font-size: 13px; }
+  .leaflet-popup-tip-container { display: none; }
+  .popup-inner { padding: 10px 13px; }
+  .popup-time { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; margin-bottom: 2px; }
+  .popup-name { font-weight: 500; font-size: 14px; line-height: 1.3; margin-bottom: 2px; }
+  .popup-addr { font-size: 12px; opacity: 0.65; margin-bottom: 6px; }
+  .popup-link { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 99px; text-decoration: none; }
+  .popup-link.fri-col { background: var(--fri-light); color: var(--fri); }
+  .popup-link.sat-col { background: var(--sat-light); color: var(--sat); }
+  .popup-link.teal-col { background: var(--teal-light); color: var(--teal); }
+  .popup-link.coral-col { background: var(--coral-light); color: var(--coral); }
+  .popup-link.gold-col { background: var(--gold-faint); color: #7a5c20; }
+
+  /* DAY HEADER */
+  .day-header { padding: 1.75rem 1.5rem 1rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); }
+  .day-header.fri { border-left: 3px solid var(--fri); }
+  .day-header.sat { border-left: 3px solid var(--sat); }
+  .day-number { font-size: 11px; font-weight: 500; letter-spacing: 0.13em; text-transform: uppercase; margin-bottom: 4px; }
+  .day-header.fri .day-number { color: var(--fri); }
+  .day-header.sat .day-number { color: var(--sat); }
+  .day-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 600; color: var(--ink); line-height: 1.2; }
+  .day-subtitle { font-size: 13px; color: var(--ink-light); margin-top: 3px; }
+  .day-date-box { text-align: right; flex-shrink: 0; }
+  .day-date-box .big { font-family: 'Playfair Display', serif; font-size: 2.2rem; line-height: 1; color: var(--ink); }
+  .day-date-box .small { font-size: 11px; color: var(--ink-light); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* TIMELINE */
+  .timeline { padding: 1rem 1.5rem; position: relative; }
+  .timeline::before { content: ''; position: absolute; left: calc(1.5rem + 11px); top: 1.5rem; bottom: 1.5rem; width: 1px; background: var(--border); }
+  .event { position: relative; padding-left: 36px; margin-bottom: 1rem; }
+  .event-dot { position: absolute; left: 4px; top: 1rem; width: 14px; height: 14px; border-radius: 50%; background: var(--paper-card); border: 2px solid var(--border); z-index: 1; }
+  .event-dot.fri { border-color: var(--fri); background: var(--fri-light); }
+  .event-dot.sat { border-color: var(--sat); background: var(--sat-light); }
+  .event-dot.teal { border-color: var(--teal); background: var(--teal-light); }
+  .event-dot.coral { border-color: var(--coral); background: var(--coral-light); }
+  .event-dot.gold { border-color: var(--gold); background: var(--gold-faint); }
+  .event-card { background: var(--paper-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.125rem; transition: box-shadow 0.2s; }
+  .event-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); }
+  .event-card.accent-fri { border-left: 3px solid var(--fri); }
+  .event-card.accent-sat { border-left: 3px solid var(--sat); }
+  .event-card.accent-teal { border-left: 3px solid var(--teal); }
+  .event-card.accent-coral { border-left: 3px solid var(--coral); }
+  .event-card.accent-gold { border-left: 3px solid var(--gold); }
+  .event-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 3px; }
+  .event-name { font-weight: 500; font-size: 15px; color: var(--ink); line-height: 1.3; }
+  .event-time { font-size: 12px; font-weight: 500; color: var(--ink-light); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
+  .event-venue { font-size: 13px; color: var(--ink-mid); margin-bottom: 6px; }
+  .event-meta { font-size: 12px; color: var(--ink-light); margin-bottom: 6px; }
+  .event-meta a { color: var(--fri); text-decoration: none; font-weight: 500; }
+  .event-meta a:hover { text-decoration: underline; }
+  .map-link { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; text-decoration: none; padding: 3px 8px; border: 1px solid; border-radius: 99px; margin-top: 6px; transition: background 0.15s; }
+  .map-link.fri { color: var(--fri); border-color: rgba(58,110,138,0.25); } .map-link.fri:hover { background: var(--fri-light); }
+  .map-link.sat { color: var(--sat); border-color: rgba(107,79,160,0.25); } .map-link.sat:hover { background: var(--sat-light); }
+  .map-link.teal { color: var(--teal); border-color: rgba(45,125,106,0.25); } .map-link.teal:hover { background: var(--teal-light); }
+  .map-link.coral { color: var(--coral); border-color: rgba(192,90,56,0.25); } .map-link.coral:hover { background: var(--coral-light); }
+  .map-link.gold { color: #8a6930; border-color: rgba(184,151,90,0.3); } .map-link.gold:hover { background: var(--gold-faint); }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tag { font-size: 11px; padding: 3px 9px; border-radius: 99px; font-weight: 500; }
+  .tag.fri { background: var(--fri-light); color: #1f5870; }
+  .tag.sat { background: var(--sat-light); color: #4a3070; }
+  .tag.teal { background: var(--teal-light); color: #1a5245; }
+  .tag.coral { background: var(--coral-light); color: #8a3820; }
+  .tag.gold { background: var(--gold-faint); color: #6e5020; }
+  .tag.gray { background: #f0ede8; color: var(--ink-mid); }
+
+  /* PUB SECTION */
+  .pub-section { background: var(--gold-faint); border: 1px solid var(--gold-light); border-radius: var(--radius); padding: 1rem 1.125rem; margin-bottom: 1rem; }
+  .pub-section-label { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: #8a6930; margin-bottom: 0.75rem; }
+  .pub-list { display: flex; flex-direction: column; gap: 10px; }
+  .pub-item { display: flex; gap: 10px; align-items: flex-start; }
+  .pub-star { font-size: 18px; flex-shrink: 0; line-height: 1; margin-top: 1px; }
+  .pub-name { font-weight: 500; font-size: 14px; color: var(--ink); }
+  .pub-desc { font-size: 12px; color: var(--ink-mid); margin-top: 1px; }
+  .pub-link { font-size: 12px; font-weight: 500; color: #8a6930; text-decoration: none; display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; }
+  .pub-link:hover { text-decoration: underline; }
+
+  /* HIGHLIGHT */
+  .highlight { background: var(--sat-light); border-left: 3px solid var(--sat); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: 0.875rem 1rem; font-size: 13px; color: #3a2860; margin: 0 1.5rem 1rem; line-height: 1.6; }
+  .highlight strong { color: var(--sat); }
+
+  /* TRANSIT */
+  .transit { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-mid); background: var(--paper-warm); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
+  .transit-icon { font-size: 15px; flex-shrink: 0; }
+
+  .section-sep { height: 8px; background: var(--paper-warm); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  /* FOOTER */
+  .footer { text-align: center; padding: 2rem 1.5rem; font-size: 12px; color: var(--ink-light); border-top: 1px solid var(--border); }
+  .footer a { color: var(--ink-light); }
+
+  /* HOSTING TIP BANNER */
+  .hosting-tip { background: #1a1814; color: rgba(255,255,255,0.75); font-size: 12px; padding: 0.6rem 1.5rem; text-align: center; }
+  .hosting-tip strong { color: var(--gold); }
+  .hosting-tip a { color: var(--gold); }
+
+  @media (max-width: 420px) {
+    .hero { padding: 2.25rem 1.25rem 2rem; }
+    .day-header { padding: 1.25rem 1.25rem 0.875rem; }
+    .timeline { padding: 1rem 1.25rem; }
+    .timeline::before { left: calc(1.25rem + 11px); }
+    .highlight { margin: 0 1.25rem 1rem; }
+    .map-block { padding: 1rem 1.25rem 0; }
+    .map-container { height: 260px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hosting-tip">
+  Share via <strong>Netlify Drop</strong> — drag this file to <a href="https://app.netlify.com/drop" target="_blank">app.netlify.com/drop</a> for an instant public link (free, no account needed)
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <p class="hero-label">Weekend itinerary</p>
+  <h1>London<br>3–4 April</h1>
+  <div class="hero-divider"></div>
+  <div class="hero-meta">
+    <div class="hero-meta-item"><span class="val">4</span><span class="lbl">People</span></div>
+    <div class="hero-meta-item"><span class="val">2</span><span class="lbl">Nights</span></div>
+    <div class="hero-meta-item"><span class="val">SE1</span><span class="lbl">Base</span></div>
+  </div>
+  <p class="hero-sub" style="margin-top:1.25rem">Interstellar Live · The Shard · Camden · Harrods · Preto</p>
+</header>
+
+<!-- AIRBNB -->
+<div class="airbnb-strip">
+  <div class="airbnb-icon">⌂</div>
+  <div>
+    <div class="lbl">Home base — both nights</div>
+    <div class="addr">
+      <a href="https://maps.google.com/?q=140+Blackfriars+Road,+London+SE1+8BW" target="_blank">140 Blackfriars Road, SE1 8BW</a>
+      &nbsp;·&nbsp; 2 min from Blackfriars station
+    </div>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ═══ FRIDAY ═══ -->
+<section>
+  <div class="day-header fri">
+    <div>
+      <div class="day-number">Day one · Friday</div>
+      <div class="day-title">Arrival, The Shard<br>&amp; Preto</div>
+      <div class="day-subtitle">St Pancras · Blackfriars · London Bridge · West End</div>
+    </div>
+    <div class="day-date-box">
+      <div class="big">3</div>
+      <div class="small">April 2026</div>
+    </div>
+  </div>
+
+  <div class="map-block">
+    <div class="map-label">Friday route</div>
+    <div class="map-container"><div id="map-fri"></div></div>
+  </div>
+
+  <div class="timeline">
+
+    <div class="event">
+      <div class="event-dot teal"></div>
+      <div class="event-card accent-teal">
+        <div class="event-top"><div class="event-name">Meet at St Pancras International</div><div class="event-time">16:00</div></div>
+        <div class="event-venue">Euston Road, N1C 4QP</div>
+        <div class="event-meta">Rendez-vous at the <strong>Meeting Point statue</strong> — main concourse, ground floor</div>
+        <a class="map-link teal" href="https://maps.google.com/?cid=13343444208639466770" target="_blank">&#9655; Open in Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot teal"></div>
+      <div class="event-card accent-teal">
+        <div class="event-top"><div class="event-name">Check in &amp; settle at Airbnb</div><div class="event-time">16:30 – 18:30</div></div>
+        <div class="event-venue">140 Blackfriars Road, SE1 8BW</div>
+        <div class="event-meta">Drop bags, freshen up, chill before the evening</div>
+        <div class="tags"><span class="tag teal">Home base</span><span class="tag gray">🚇 Northern line → Blackfriars · ~25 min</span></div>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🚶</span>Thames walk to The Shard (20 min) or tube via London Bridge (5 min)</div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot fri"></div>
+      <div class="event-card accent-fri">
+        <div class="event-top"><div class="event-name">The View from The Shard</div><div class="event-time">19:15 ✓ booked</div></div>
+        <div class="event-venue">32 London Bridge St, SE1 9SG · ⭐ 4.6</div>
+        <div class="event-meta">Full 360° panorama across London at dusk — allow ~60 min</div>
+        <div class="tags"><span class="tag fri">360° panoramic views</span><span class="tag fri">Indoor &amp; open-air decks</span></div>
+        <a class="map-link fri" href="https://maps.google.com/?cid=8673098672128615419" target="_blank">&#9655; Open in Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🚇</span>London Bridge → Piccadilly Circus via Jubilee line · ~15 min · leave Shard by 20:10</div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot coral"></div>
+      <div class="event-card accent-coral">
+        <div class="event-top"><div class="event-name">Dinner — Preto West End</div><div class="event-time">20:30 ✓ reserved</div></div>
+        <div class="event-venue">73 Shaftesbury Ave, W1D 6LN · ⭐ 4.2 · 4,400+ reviews</div>
+        <div class="event-meta">Brazilian rodízio — unlimited cuts brought to the table until you say stop</div>
+        <div class="tags"><span class="tag coral">All-you-can-eat churrasco</span><span class="tag coral">Rodízio grill</span></div>
+        <a class="map-link coral" href="https://maps.google.com/?cid=17174722133589168112" target="_blank">&#9655; Open in Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot gold"></div>
+      <div class="event-card accent-gold">
+        <div class="event-top"><div class="event-name">Post-dinner pints — Covent Garden</div><div class="event-time">~22:00</div></div>
+        <div class="event-venue">5–7 min walk from Preto</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="padding: 0 1.5rem 1.5rem;">
+    <div class="pub-section">
+      <div class="pub-section-label">Where to go for drinks</div>
+      <div class="pub-list">
+        <div class="pub-item">
+          <div class="pub-star">🏆</div>
+          <div>
+            <div class="pub-name">The Lamb &amp; Flag — <em>top pick</em></div>
+            <div class="pub-desc">400-year-old pub in a Covent Garden alley. Dickens drank here. Outstanding real ales, intimate atmosphere. Closes 11pm.</div>
+            <a class="pub-link" href="https://maps.google.com/?cid=11634342111610719213" target="_blank">&#9655; 33 Rose St, WC2E 9EB · Google Maps</a>
+          </div>
+        </div>
+        <div class="pub-item">
+          <div class="pub-star">🍺</div>
+          <div>
+            <div class="pub-name">The Harp</div>
+            <div class="pub-desc">Multiple CAMRA Pub of the Year winner. Narrow, characterful, serious cask ale selection.</div>
+            <a class="pub-link" href="https://maps.google.com/?q=47+Chandos+Place+London" target="_blank">&#9655; 47 Chandos Pl, WC2N 4HS · Google Maps</a>
+          </div>
+        </div>
+        <div class="pub-item">
+          <div class="pub-star">🎵</div>
+          <div>
+            <div class="pub-name">The Porterhouse</div>
+            <div class="pub-desc">Irish pub across 3 floors, open until midnight. Great for groups, wide beer range.</div>
+            <a class="pub-link" href="https://maps.google.com/?q=21+Maiden+Lane+London+WC2E+7NA" target="_blank">&#9655; 21 Maiden Ln, WC2E 7NA · Google Maps</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-sep"></div>
+
+<!-- ═══ SATURDAY ═══ -->
+<section>
+  <div class="day-header sat">
+    <div>
+      <div class="day-number">Day two · Saturday</div>
+      <div class="day-title">Camden · Charterhouse<br>Harrods · Interstellar</div>
+      <div class="day-subtitle">Camden · Barbican · Knightsbridge · South Kensington</div>
+    </div>
+    <div class="day-date-box">
+      <div class="big">4</div>
+      <div class="small">April 2026</div>
+    </div>
+  </div>
+
+  <div class="map-block">
+    <div class="map-label">Saturday route</div>
+    <div class="map-container"><div id="map-sat"></div></div>
+  </div>
+
+  <div class="timeline">
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="event-card">
+        <div class="event-top"><div class="event-name">Morning — Borough Market &amp; South Bank</div><div class="event-time">~10:00</div></div>
+        <div class="event-venue">On your doorstep from the Airbnb</div>
+        <div class="event-meta">Opens at 10:00 on Saturdays. Great for coffee and pastries before heading north.</div>
+        <div class="tags"><span class="tag teal">Free</span><span class="tag gray">15 min walk from Airbnb</span></div>
+        <a class="map-link teal" href="https://maps.google.com/?q=Borough+Market+London+SE1" target="_blank">&#9655; Borough Market · Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🚇</span>Blackfriars → St Pancras → Camden Town · ~35 min · depart ~11:30</div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot sat"></div>
+      <div class="event-card accent-sat">
+        <div class="event-top"><div class="event-name">Camden Market &amp; lunch</div><div class="event-time">12:00 – 13:30</div></div>
+        <div class="event-venue">Camden Lock, NW1 8AF · ⭐ 4.6 · 147k reviews</div>
+        <div class="event-meta">Graze the world food stalls at Camden Lock and Hawley Wharf as a group — skip sit-down restaurants.</div>
+        <div class="tags"><span class="tag sat">Street food from every continent</span><span class="tag sat">Canalside market</span></div>
+        <a class="map-link sat" href="https://maps.google.com/?cid=5144692967789162248" target="_blank">&#9655; Open in Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🚇</span>Camden Town → Barbican · ~30 min · aim to arrive ~14:00</div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot sat"></div>
+      <div class="event-card accent-sat">
+        <div class="event-top"><div class="event-name">The Charterhouse</div><div class="event-time">14:00 – 15:15</div></div>
+        <div class="event-venue">Charterhouse Square, EC1M 6AN · ⭐ 4.7 · Open until 16:30</div>
+        <div class="event-meta">⚠ <strong>Book a guided tour in advance</strong> at <a href="https://www.thecharterhouse.org" target="_blank" style="color:var(--sat)">thecharterhouse.org</a></div>
+        <div class="tags"><span class="tag sat">Founded 1371</span><span class="tag sat">Medieval cloisters</span><span class="tag sat">Survived Black Death &amp; Great Fire</span></div>
+        <a class="map-link sat" href="https://maps.google.com/?cid=6622656305142911924" target="_blank">&#9655; Open in Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🚇</span>Barbican → Blackfriars · ~15 min</div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot teal"></div>
+      <div class="event-card accent-teal">
+        <div class="event-top"><div class="event-name">Freshen up at Airbnb</div><div class="event-time">15:30 – 16:15</div></div>
+        <div class="event-venue">140 Blackfriars Road, SE1 8BW</div>
+        <div class="event-meta">Get changed — then head west to Knightsbridge for Harrods</div>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🚇</span>Blackfriars → Knightsbridge via District line · ~25 min</div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot gold"></div>
+      <div class="event-card accent-gold">
+        <div class="event-top"><div class="event-name">Harrods</div><div class="event-time">16:45 – 17:30</div></div>
+        <div class="event-venue">87–135 Brompton Road, SW1X 7XL · ⭐ 4.4 · Open until 21:00</div>
+        <div class="event-meta">Don't miss the ground-floor Food Hall — world-class deli, chocolates and pastries. A browse, not a shopping trip.</div>
+        <div class="tags"><span class="tag gold">Iconic Food Hall</span><span class="tag gold">10 min walk to Royal Albert Hall</span></div>
+        <a class="map-link gold" href="https://maps.google.com/?cid=2159232875961598802" target="_blank">&#9655; Open in Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🚶</span>Walk from Harrods to Royal Albert Hall · ~12 min through Hyde Park / Kensington</div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot sat"></div>
+      <div class="event-card accent-sat">
+        <div class="event-top"><div class="event-name">Interstellar Live in Concert</div><div class="event-time">19:30 – ~22:00</div></div>
+        <div class="event-venue">Royal Albert Hall · Kensington Gore, SW7 2AP · ⭐ 4.8</div>
+        <div class="event-meta">Hans Zimmer's score performed live by the Royal Philharmonic Concert Orchestra with the 9,999-pipe Henry Willis Organ. Arrive by 19:00 for a pre-show drink at the hall.</div>
+        <div class="tags"><span class="tag sat">Royal Philharmonic Concert Orchestra</span><span class="tag sat">Hans Zimmer live</span><span class="tag sat">9,999-pipe organ</span></div>
+        <a class="map-link sat" href="https://maps.google.com/?cid=6845081030569373657" target="_blank">&#9655; Open in Google Maps</a>
+      </div>
+    </div>
+
+    <div class="event">
+      <div class="event-dot"></div>
+      <div class="transit"><span class="transit-icon">🌙</span>Post-concert drinks near South Kensington, or tube home · ~35 min to Blackfriars</div>
+    </div>
+
+  </div>
+
+  <div class="highlight">
+    <strong>Why The Charterhouse?</strong> Founded in 1371 on a Black Death mass burial site, this Carthusian monastery survived the Dissolution of the Monasteries, the Great Fire of London, and the Blitz. The medieval cloisters are genuinely beautiful and almost completely unknown to tourists — nothing like the Tower of London. Guided tours run on the hour; book in advance.
+  </div>
+
+</section>
+</div>
+
+<footer class="footer">
+  <p>London · 3–4 April 2026 &nbsp;·&nbsp; Have a brilliant weekend 🎶</p>
+  <p style="margin-top:6px"><a href="https://maps.google.com/?q=140+Blackfriars+Road+London+SE1+8BW" target="_blank">Airbnb: 140 Blackfriars Road, SE1 8BW</a></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+window.addEventListener('load', function () {
+
+  function makeIcon(num, bg, fg) {
+    return L.divIcon({
+      className: '',
+      html: '<div style="width:28px;height:28px;border-radius:50%;background:' + bg + ';color:' + fg + ';display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,0.28);border:2px solid rgba(255,255,255,0.95);">' + num + '</div>',
+      iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -17]
+    });
+  }
+
+  function mkPopup(time, name, addr, url, cls) {
+    return '<div class="popup-inner"><div class="popup-time">' + time + '</div><div class="popup-name">' + name + '</div><div class="popup-addr">' + addr + '</div><a class="popup-link ' + cls + '" href="' + url + '" target="_blank">&#9655; Google Maps</a></div>';
+  }
+
+  /* ── FRIDAY MAP ── */
+  var friStops = [
+    { ll: [51.5311, -0.1259], n: '1', time: '16:00', name: 'St Pancras International', addr: 'Euston Road, N1C 4QP',           url: 'https://maps.google.com/?cid=13343444208639466770', bg: '#2d7d6a', cls: 'teal-col' },
+    { ll: [51.5032, -0.1047], n: '2', time: '16:30', name: 'Airbnb — Home base',         addr: '140 Blackfriars Road, SE1 8BW', url: 'https://maps.google.com/?q=140+Blackfriars+Road+London', bg: '#2d7d6a', cls: 'teal-col' },
+    { ll: [51.5044, -0.0865], n: '3', time: '19:15', name: 'The View from The Shard',    addr: '32 London Bridge St, SE1 9SG',  url: 'https://maps.google.com/?cid=8673098672128615419', bg: '#3a6e8a', cls: 'fri-col' },
+    { ll: [51.5122, -0.1318], n: '4', time: '20:30', name: 'Preto West End',             addr: '73 Shaftesbury Ave, W1D 6LN',   url: 'https://maps.google.com/?cid=17174722133589168112', bg: '#c05a38', cls: 'coral-col' },
+    { ll: [51.5117, -0.1257], n: '5', time: '~22:00', name: 'The Lamb & Flag',           addr: '33 Rose St, WC2E 9EB',          url: 'https://maps.google.com/?cid=11634342111610719213', bg: '#b8975a', cls: 'gold-col' }
+  ];
+  var mapFri = L.map('map-fri', { scrollWheelZoom: false });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CARTO', subdomains: 'abcd', maxZoom: 19 }).addTo(mapFri);
+  var friLL = friStops.map(function(s){ return s.ll; });
+  L.polyline(friLL, { color: '#3a6e8a', weight: 2.5, opacity: 0.5, dashArray: '6 5' }).addTo(mapFri);
+  friStops.forEach(function(s) {
+    L.marker(s.ll, { icon: makeIcon(s.n, s.bg, '#fff') }).addTo(mapFri)
+      .bindPopup(mkPopup(s.time, s.name, s.addr, s.url, s.cls), { maxWidth: 220, minWidth: 180 });
+  });
+  mapFri.fitBounds(L.latLngBounds(friLL).pad(0.18));
+
+  /* ── SATURDAY MAP ── */
+  var satStops = [
+    { ll: [51.5032, -0.1047], n: '1', time: 'Morning',  name: 'Airbnb + Borough Market', addr: '140 Blackfriars Rd / Borough Market', url: 'https://maps.google.com/?q=Borough+Market+London', bg: '#2d7d6a', cls: 'teal-col' },
+    { ll: [51.5414, -0.1465], n: '2', time: '12:00',    name: 'Camden Market',           addr: 'Camden Lock, NW1 8AF',              url: 'https://maps.google.com/?cid=5144692967789162248', bg: '#6b4fa0', cls: 'sat-col' },
+    { ll: [51.5212, -0.1000], n: '3', time: '14:00',    name: 'The Charterhouse',        addr: 'Charterhouse Square, EC1M 6AN',     url: 'https://maps.google.com/?cid=6622656305142911924', bg: '#6b4fa0', cls: 'sat-col' },
+    { ll: [51.5032, -0.1047], n: '4', time: '15:30',    name: 'Airbnb — Freshen up',     addr: '140 Blackfriars Road, SE1 8BW',     url: 'https://maps.google.com/?q=140+Blackfriars+Road+London', bg: '#2d7d6a', cls: 'teal-col' },
+    { ll: [51.4994, -0.1632], n: '5', time: '16:45',    name: 'Harrods',                 addr: '87–135 Brompton Road, SW1X 7XL',   url: 'https://maps.google.com/?cid=2159232875961598802', bg: '#b8975a', cls: 'gold-col' },
+    { ll: [51.5009, -0.1774], n: '6', time: '19:30',    name: 'Royal Albert Hall',       addr: 'Kensington Gore, SW7 2AP',          url: 'https://maps.google.com/?cid=6845081030569373657', bg: '#6b4fa0', cls: 'sat-col' }
+  ];
+  var mapSat = L.map('map-sat', { scrollWheelZoom: false });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CARTO', subdomains: 'abcd', maxZoom: 19 }).addTo(mapSat);
+  var satLL = satStops.map(function(s){ return s.ll; });
+  L.polyline(satLL, { color: '#6b4fa0', weight: 2.5, opacity: 0.5, dashArray: '6 5' }).addTo(mapSat);
+  satStops.forEach(function(s) {
+    L.marker(s.ll, { icon: makeIcon(s.n, s.bg, '#fff') }).addTo(mapSat)
+      .bindPopup(mkPopup(s.time, s.name, s.addr, s.url, s.cls), { maxWidth: 220, minWidth: 180 });
+  });
+  mapSat.fitBounds(L.latLngBounds(satLL).pad(0.18));
+
+});
+</script>
+</body>
+</html>
